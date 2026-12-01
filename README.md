@@ -51,7 +51,7 @@ O projeto demonstra um fluxo de produto completo: cadastro e perfis, criação e
 
 O fluxo de cadastro permite escolher entre cliente e nutricionista. Os formulários pedem os dados adequados a cada perfil; o de nutricionista também inclui o registro profissional CRN. O CPF é formatado e validado no formulário e validado novamente no servidor. O sistema também verifica duplicidade de e-mail e CPF e, para nutricionistas, de CRN.
 
-A autenticação usa sessão PHP, password_hash e password_verify, com regeneração do ID da sessão após o login. A área administrativa verifica a sessão e a permissão administrativa antes de liberar seus módulos.
+A autenticação usa sessão PHP, <code>password_hash</code> e <code>password_verify</code>, com regeneração do ID da sessão após o login. A área administrativa verifica a sessão e a permissão administrativa antes de liberar seus módulos.
 
 Na área de perfil, o usuário pode revisar seus dados, atualizar informações e foto, alterar a senha após informar a senha atual ou excluir a conta com confirmação de senha.
 
@@ -127,7 +127,7 @@ flowchart LR
 1. **Dois perfis com responsabilidades distintas:** a experiência de clientes e nutricionistas é separada por cadastro e área funcional, enquanto a administração tem ferramentas próprias de moderação.
 2. **Publicação com controle de qualidade:** receitas profissionais passam por uma etapa de análise e podem ser aprovadas ou recusadas com motivo antes de chegar ao catálogo.
 3. **Descoberta que considera contexto:** busca textual, etiquetas alimentares, preferências do usuário, avaliações e recência trabalham em conjunto para ajudar a encontrar conteúdo.
-4. **IA multimodal com continuidade:** o usuário pode conversar por texto ou imagem e retomar conversas salvas na conta; títulos podem ser gerados automaticamente.
+4. **IA multimodal com histórico por conta:** o usuário pode enviar texto ou imagem, consultar conversas salvas e gerar títulos automaticamente.
 5. **Fallback de modelos e transporte:** a integração tenta modelos alternativos e tem dois caminhos de HTTP, reduzindo dependência de um único modelo ou da extensão cURL.
 6. **Ciclo social completo:** avaliação de receita, comentários, respostas, curtidas e receitas salvas dão à comunidade formas concretas de participar.
 7. **Validação e segurança aplicadas ao fluxo real:** consultas PDO preparadas, senhas com hash, validação de CPF e de uploads, controle de sessão e credenciais de serviço por ambiente.
@@ -163,7 +163,7 @@ O schema organiza as principais entidades da aplicação:
 | chat_conversas | Conversas associadas a uma conta |
 | chat_mensagens | Mensagens e imagens associadas a cada conversa |
 
-O endpoint do histórico também cria as tabelas do chat com CREATE TABLE IF NOT EXISTS quando necessário. O arquivo database/schema.sql contém estrutura de tabelas, sem contas ou registros de usuários.
+O endpoint do histórico também cria as tabelas do chat com <code>CREATE TABLE IF NOT EXISTS</code> quando necessário. O arquivo <code>database/schema.sql</code> contém estrutura de tabelas, sem contas ou registros de usuários.
 
 ## Tecnologias
 
@@ -198,7 +198,7 @@ O endpoint do histórico também cria as tabelas do chat com CREATE TABLE IF NOT
 5. Dê permissão de escrita ao usuário do servidor nos diretórios de upload em app/assets/.
 6. Acesse index.php pelo servidor local e crie uma conta pela tela de cadastro.
 
-O arquivo .env.example documenta as variáveis, mas o PHP usa getenv() e não carrega um arquivo .env automaticamente. Configure os valores no VirtualHost, no ambiente da hospedagem ou em um gerenciador de segredos.
+O arquivo <code>.env.example</code> documenta as variáveis, mas o PHP usa <code>getenv()</code> e não carrega um arquivo <code>.env</code> automaticamente. Configure os valores no VirtualHost, no ambiente da hospedagem ou em um gerenciador de segredos.
 
 | Variável | Uso | Padrão |
 | --- | --- | --- |
