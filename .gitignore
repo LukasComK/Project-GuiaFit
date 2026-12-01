@@ -1,0 +1,38 @@
+# Arquivos do sistema
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Configurações do editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+error_log
+
+# Diretórios temporários
+tmp/
+temp/
+cache/
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+
+# Arquivos de backup e dumps de banco
+*.rar
+*.zip
+*.7z
+*.sql
+!database/schema.sql
+
+# Uploads de usuários: versionar apenas os diretórios vazios
+app/assets/fotos_perfil/*
+!app/assets/fotos_perfil/.gitkeep
+app/assets/foto_receitas/*
+!app/assets/foto_receitas/.gitkeep
+app/assets/foto_receitas_desafios/*
+!app/assets/foto_receitas_desafios/.gitkeep

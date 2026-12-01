@@ -1,0 +1,13 @@
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(?:\.env(?:\..*)?|.*\.(?:sql|rar|zip|7z))$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^database/ - [F,L,NC]
+    RewriteRule ^app/config/openrouter_config\.php$ - [F,L,NC]
+</IfModule>

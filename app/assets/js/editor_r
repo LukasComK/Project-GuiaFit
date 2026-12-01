@@ -1,0 +1,170 @@
+/**
+ * EDITOR DE TEXTO RICO (TinyMCE 6) - GuiaFit
+ * ---------------------------------------------------------------
+ * Substitui o antigo editor baseado em document.execCommand
+ * (API obsoleta/removida dos navegadores) por uma biblioteca
+ * completa, mantida e instalada localmente em:
+ *   app/assets/vendor/tinymce/
+ *
+ * Campos atendidos:
+ *   - #ingredientes : barra focada em listas (marcadores/numerada)
+ *   - #modo_preparo : barra completa (títulos, cores, alinhamento, links)
+ *
+ * INICIALIZAÇÃO TARDIA (LAZY):
+ *   O formulário usa etapas com display:none. Editores WYSIWYG criados
+ *   dentro de containers ocultos ficam invisíveis/tamanho zerado.
+ *   Por isso, cada editor só é criado quando seu painel fica VISÍVEL.
+ *
+ * Integração:
+ *   - O HTML gerado é sincronizado de volta ao textarea a cada alteração
+ *     (mantém validação, contadores e backend funcionando);
+ *   - Conteúdo legado em texto puro (quebras \n) é convertido para <br>;
+ *   - A interface aparece em português (langs/pt_BR.js).
+ */
+(function () {
+    'use strict';
+
+    var PARES = [];       // [{ editor, textarea }] já inicializados
+    var INICIADOS = {};   // ids já inicializados
+    var AGENDADOS = {};   // ids com inicialização agendada
+
+    /** Configuração específica de cada campo */
+    var CONFIGS = {
+        ingredientes: {
+            placeholder: 'Ex:\n\u2022 1/2 x\u00EDcara de aveia em flocos\n\u2022 1 x\u00EDcara de \u00E1gua\n\u2022 Canela a gosto',
+            plugins: 'lists advlist autolink charmap wordcount',
+            toolbar: 'undo redo | bold italic underline | bullist numlist | charmap | removeformat',
+            min_height: 220
+        },
+        modo_preparo: {
+            placeholder: 'Descreva o passo a passo do preparo...\nDica: use listas numeradas para organizar os passos.',
+            plugins: 'lists advlist autolink link charmap searchreplace wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | bullist numlist | alignleft aligncenter alignright | link charmap | removeformat',
+            block_formats: 'Par\u00E1grafo=p; T\u00EDtulo grande=h2; T\u00EDtulo m\u00E9dio=h3',
+            min_height: 320
+        }
+    };
+
+    /** Verifica se o HTML não possui conteúdo visível */
+    function htmlEstaVazio(html) {
+        var div = document.createElement('div');
+        div.innerHTML = html || '';
+        var texto = (div.textContent || '').replace(/\u00A0/g, ' ').trim();
+        var temMidia = div.querySelector('img, ul, ol, table, hr');
+        return texto === '' && !temMidia;
+    }
+
+    /** Converte conteúdo legado (texto puro com quebras de linha) em HTML */
+    function converterLegado(textarea) {
+        if (!textarea.value) return;
+        if (textarea.value.indexOf('<') === -1) {
+            textarea.value = textarea.value.split(/\r\n|\r|\n/).join('<br>');
+        }
+    }
+
+    /** Sincroniza o HTML do editor de volta ao textarea escondido */
+    function sincronizar(par) {
+        var html = par.editor.getContent();
+        par.textarea.value = htmlEstaVazio(html) ? '' : html;
+        // Dispara 'input' para que contadores/validações existentes reajam
+        par.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    /** Configuração compartilhada entre os campos */
+    function configuracaoBase(extra) {
+        return Object.assign({
+            language: 'pt_BR',       // carrega langs/pt_BR.js da própria pasta do TinyMCE
+            menubar: false,
+            branding: false,
+            promotion: false,
+            convert_urls: false,     // não reescreve URLs digitadas
+            relative_urls: false,
+            remove_script_host: false,
+            link_default_protocol: 'https',
+            object_resizing: false,
+            browser_spellcheck: true,
+            skin: 'oxide',
+            content_style:
+                'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;' +
+                ' font-size: 14px; color: #333; line-height: 1.6; margin: 10px 12px; }'
+        }, extra);
+    }
+
+    /** Cria o editor de um campo (somente quando visível) */
+    function iniciarEditor(id) {
+        if (INICIADOS[id] || typeof window.tinymce === 'undefined') return;
+
+        var textarea = document.getElementById(id);
+        if (!textarea) return;
+
+        INICIADOS[id] = true;
+        converterLegado(textarea);
+
+        tinymce.init(configuracaoBase(Object.assign(
+            { target: textarea },
+            CONFIGS[id],
+            {
+                init_instance_callback: function (editor) {
+                    var par = { editor: editor, textarea: textarea };
+                    PARES.push(par);
+
+                    // Sincroniza em qualquer alteração relevante
+                    ['input', 'change', 'keyup', 'SetContent', 'ExecCommand', 'Undo', 'Redo', 'blur']
+                        .forEach(function (evt) {
+                            editor.on(evt, function () { sincronizar(par); });
+                        });
+
+                    // Estado inicial
+                    sincronizar(par);
+                }
+            }
+        )));
+    }
+
+    /** Um campo está "visível" quando seu painel de etapa está ativo */
+    function campoVisivel(textarea) {
+        var painel = textarea.closest ? textarea.closest('.rf-step-panel') : null;
+        return !painel || painel.classList.contains('active');
+    }
+
+    /** Verifica campos visíveis ainda não inicializados e agenda sua criação */
+    function verificarCampos() {
+        if (typeof window.tinymce === 'undefined') return;
+
+        Object.keys(CONFIGS).forEach(function (id) {
+            if (INICIADOS[id] || AGENDADOS[id]) return;
+
+            var textarea = document.getElementById(id);
+            if (textarea && campoVisivel(textarea)) {
+                AGENDADOS[id] = true;
+                // Pequeno atraso para o layout do painel recém-exibido estabilizar
+                setTimeout(function () { iniciarEditor(id); }, 80);
+            }
+        });
+    }
+
+    /** Monitora até que todos os editores tenham sido criados */
+    function monitorar() {
+        verificarCampos();
+
+        var faltaAlgum = Object.keys(CONFIGS).some(function (id) {
+            return !INICIADOS[id];
+        });
+
+        if (faltaAlgum) {
+            setTimeout(monitorar, 250);
+        }
+    }
+
+    // Garante valores atualizados ANTES de qualquer validação no submit
+    // (fase de captura roda antes dos handlers normais do formulário)
+    document.addEventListener('submit', function () {
+        PARES.forEach(sincronizar);
+    }, true);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', monitorar);
+    } else {
+        monitorar();
+    }
+})();
